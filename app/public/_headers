@@ -1,7 +1,4 @@
-# Cloudflare Pages headers
-
-/
-  Cache-Control: public, max-age=3600
+/*
   X-Content-Type-Options: nosniff
 
 /*.txt
@@ -12,7 +9,10 @@
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=3600
 
-/styles.css
+/style.css
+  Cache-Control: public, max-age=3600
+
+/compare/styles.css
   Cache-Control: public, max-age=86400
 
 /assets/*

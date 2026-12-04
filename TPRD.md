@@ -286,7 +286,7 @@ Not acceptable: paid placement, affiliate links, or sponsorship from a single ve
 ## 13. Non-goals
 
 - A hosted search gateway, or any proxying of user queries beyond the one exception below.
-  - **Exception (added 2026-12-04):** `/api/search` and `/search/mcp` pass queries through to You.com's keyless free MCP profile (`api.you.com/mcp?profile=free`). It serves only that one free endpoint, adds no markup, keeps no logs, and is labeled on the page with the author's employment disclosure. It must not become a multi-provider gateway, and the advisor must not route to it.
+  - **Exception (added 2026-12-04):** `/`, `/s/`, `/search`, `/api/search` and `/search/mcp` pass queries through to You.com's keyless free MCP profile (`api.you.com/mcp?profile=free`). It serves only that one free endpoint, adds no markup, keeps no logs, and is labeled on the page with the author's employment disclosure. It must not become a multi-provider gateway, and the advisor must not route to it.
 - A new headline relevance benchmark.
 - Operating a search index.
 - Accounts, comments, or a newsletter. The change feed covers subscription.

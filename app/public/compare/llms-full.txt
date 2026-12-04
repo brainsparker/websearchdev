@@ -1,10 +1,10 @@
 # The Web Search API Landscape
 
-> A long-form comparison of You.com, Exa, Parallel, Tavily, and Keenable — the five web search APIs for developers and AI agents. Updated and verified November 11, 2026. Canonical page: https://websearch.dev/
+> A long-form comparison of You.com, Exa, Parallel, Tavily, and Keenable — the five web search APIs for developers and AI agents. Updated and verified November 11, 2026. Canonical page: https://websearch.dev/compare/
 
 **Disclosure.** The author builds search APIs for a living and is employed by one of the five companies covered here. Every factual claim links to a public source, every price carries an as-of date, and each vendor — employer included — gets an explicit Weaknesses list. Errors or staleness? See the changelog & corrections policy (section 14). The site also runs a free search endpoint (section 11) that is You.com's keyless tier, passed through and labeled as such.
 
-Machine-readable mirrors: https://websearch.dev/llms.txt · https://websearch.dev/llms-full.txt · https://websearch.dev/index.md
+Machine-readable mirrors: https://websearch.dev/compare/llms.txt · https://websearch.dev/compare/llms-full.txt · https://websearch.dev/compare/index.md
 
 ## Contents
 

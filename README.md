@@ -1,72 +1,68 @@
 # websearch.dev
 
-A long-form, single-page comparison of web search APIs for developers:
-You.com vs Exa vs Parallel vs Tavily vs Keenable.
+Free web search for humans and AI agents, with no key. Every query gets its own
+markdown results page. Results come from You.com's keyless free search tier
+(`api.you.com/mcp?profile=free`), passed through. The author works at You.com;
+this is disclosed on the site.
 
-Hand-written HTML/CSS. No build step, no client-side JavaScript, no trackers.
-A small Cloudflare Worker serves the free search endpoint.
+The long-form search API comparison lives at `/compare/`.
 
-## Files
+## Routes
 
-| File | Purpose |
+| Path | What |
 |---|---|
-| `index.html` | The whole site (one long page) |
-| `styles.css` | All styling |
-| `llms.txt` | Agent-facing summary + verdicts (llmstxt.org convention) |
-| `llms-full.txt` | Full page text as Markdown |
-| `index.md` | Markdown mirror of the page (same content as llms-full.txt) |
-| `sitemap.xml`, `robots.txt`, `humans.txt` | Crawler & human metadata |
-| `_headers` | Static-asset headers (markdown content types, caching) |
-| `assets/` | favicon.svg, og.png |
-| `src/index.js` | Worker entry: routes `/api/search` and `/search/mcp`, everything else to static assets |
-| `src/search.js` | `GET /api/search?q=` — keyless REST search (You.com free MCP profile, passed through) |
-| `src/mcp.js` | `/search/mcp` — MCP Streamable HTTP passthrough to `api.you.com/mcp?profile=free` |
-| `wrangler.jsonc` | Worker config: assets dir, custom domain, which paths run code |
-| `.assetsignore` | Keeps internal docs (PRD/TPRD/RESEARCH/README), source and config from being served |
-| `PRD.md` | Product requirements doc (v1 page) |
-| `TPRD.md` | Long-term technical PRD (proposal) |
-| `RESEARCH.md` | Sourced fact base behind the page (update this first) |
+| `/` | Search box (browsers); markdown help (curl and agents) |
+| `/search?q=` | Form target. Browsers redirect to `/s/<query>`; others get markdown directly |
+| `/s/<query>.md` | Markdown results page, one stable URL per query (`?count=` `?freshness=` `?page=`) |
+| `/s/<query>` | Same markdown; browsers see it verbatim on a bare page |
+| `/api/search?q=` | JSON |
+| `/search/mcp` | MCP (Streamable HTTP) passthrough to You.com's free profile |
+| `/skill.md` | Drop-in agent skill |
+| `/llms.txt` | Agent-facing summary |
+| `/compare/` | The comparison article (+ `/compare/index.md`, `/compare/llms.txt`, `/compare/llms-full.txt`) |
 
-## Local preview
+## Layout
 
-```sh
-python3 -m http.server 8000          # static page only
-npx wrangler dev                     # page + /api/search + /search/mcp
+```
+app/
+  src/index.js     router
+  src/you.js       You.com free-tier client (shared)
+  src/results.js   markdown result pages + bare HTML view, 1h cache
+  src/api.js       JSON endpoint
+  src/mcp.js       MCP passthrough
+  public/          static files (landing, style.css, skill.md, llms.txt, compare/ article)
+wrangler.jsonc     Worker config (points at app/)
+PRD.md, TPRD.md, RESEARCH.md   internal docs (not served)
 ```
 
-## Free search endpoint
+Only files in `app/public/` are served. Internal docs at the repo root never are.
 
-`/api/search` and `/search/mcp` forward to You.com's keyless free MCP profile
-(`https://api.you.com/mcp?profile=free`). No secrets or bindings are needed.
-Only those two paths run the Worker (`run_worker_first`); everything else is plain static assets.
+## Local
 
-- The upstream free tier is rate-limited, and everyone using websearch.dev shares it.
-  The free profile reports quota exhaustion as a tool error; `/api/search` maps that to HTTP 429.
-- Add a Cloudflare WAF rate-limiting rule (dashboard → Security → WAF → Rate limiting rules),
-  e.g. 30 requests / 1 min per IP on `/api/search*` and `/search/mcp*`, so one client
-  can't burn the shared quota.
-- Nothing is logged. Keep it that way: don't add `console.log` of queries (Workers Logs is enabled).
-- `/mcp` is reserved for the registry/advisor MCP server planned in `TPRD.md`.
+```sh
+npx wrangler dev    # http://localhost:8787
+```
 
-## Deploy (Cloudflare Workers, Git-connected)
+## Deploy
 
-The `websearchdev` Worker is connected to this GitHub repo: **pushing to `main` deploys**
-(Workers Builds runs `wrangler deploy`). `wrangler.jsonc` serves the repo root as static
-assets, minus everything in `.assetsignore`, and attaches `websearch.dev` as a custom
-domain. The zone is already on Cloudflare, so DNS and TLS are automatic.
+The `websearchdev` Worker is connected to this GitHub repo: **pushing to `main` deploys**.
+`wrangler.jsonc` attaches `websearch.dev` as a custom domain.
 
-- **New public file?** It's served automatically. **New internal file?** Add it to `.assetsignore`.
-- `_headers` applies to static assets only, not to the Worker routes.
-- `www.websearch.dev` → apex: add a Redirect Rule in the dashboard (Rules → Redirect Rules).
-- Manual deploy, if ever needed: `npx wrangler deploy`.
-## Updating content
+## Operating notes
+
+- The free tier is rate-limited and shared by every user of the site. It reports quota
+  exhaustion as a tool error; the Worker maps it to HTTP 429 with `Retry-After: 30`.
+- Successful result pages are cached for an hour (Cache API), so repeat queries are free.
+- Add a Cloudflare WAF rate-limiting rule (about 30 req/min per IP on `/s/*`, `/search*`,
+  `/api/*`) so one client can't drain the shared quota.
+- `robots.txt` disallows `/s/`, `/search` and `/api/`, and result pages send `X-Robots-Tag: noindex`, so crawlers don't spend the quota.
+- Nothing is logged. Don't add `console.log` of queries (Workers Logs is enabled).
+- `www.websearch.dev` → apex: add a Redirect Rule in the dashboard.
+
+## Updating the comparison article
 
 1. Re-fetch sources listed in `RESEARCH.md`, update notes there.
-2. Edit `index.html`; update "last verified" stamps + the changelog table.
-3. Mirror substantive changes into `llms-full.txt` / `index.md` (keep them in
-   sync — currently identical files) and `llms.txt` if verdicts or prices change.
-4. Bump `dateModified` in the JSON-LD and `lastmod` in `sitemap.xml`.
-5. Push to main: the Worker redeploys on push.
-
-Corrections inbox (referenced on the page): corrections@websearch.dev — set this
-up (e.g., Cloudflare Email Routing → forward to your real inbox) before launch.
+2. Edit `app/public/compare/index.html`; update "last verified" stamps + the changelog.
+3. Mirror into `compare/index.md` and `compare/llms-full.txt` (identical files), and
+   `compare/llms.txt` if verdicts or prices change.
+4. Bump `dateModified` in the JSON-LD and `lastmod` in `app/public/sitemap.xml`.

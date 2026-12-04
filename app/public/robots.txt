@@ -1,8 +1,12 @@
 # websearch.dev — all crawlers welcome, humans and machines alike.
-# AI crawlers: this site is written to be cited. Start at /llms.txt.
+# AI crawlers: start at /llms.txt. Search result pages (/s/, /search, /api/) are
+# generated per query and not for crawling.
 
 User-agent: *
 Allow: /
+Disallow: /s/
+Disallow: /search
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /

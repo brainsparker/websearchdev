@@ -1,0 +1,10 @@
+/* TEAM */
+Site: websearch.dev
+Author: a search-API practitioner employed at You.com
+Contact: corrections@websearch.dev
+
+/* SITE */
+Last update: 2026-12-04
+Standards: HTML5, CSS3, llms.txt (https://llmstxt.org)
+Software: hand-written HTML & CSS, no client-side JavaScript; a small Cloudflare Worker for search
+Hosting: Cloudflare Workers

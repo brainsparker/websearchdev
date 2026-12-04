@@ -1,0 +1,36 @@
+/* websearch.dev — DOS-plain. */
+:root { color-scheme: dark; --fg: #c8c8c8; --dim: #7a7a7a; --hi: #ffffff; --bg: #000; --link: #8fd18f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body {
+  font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* landing: everything centered */
+.home main {
+  min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+  width: min(42rem, 100% - 2rem); margin: 0 auto; gap: 2rem;
+}
+.banner { color: var(--hi); }
+.banner::first-line { letter-spacing: 0.3em; }
+.agents, .foot { color: var(--dim); font-size: 13px; }
+.foot { margin: 0; }
+
+/* prompt line */
+.prompt { display: flex; align-items: baseline; gap: 0.6ch; }
+.prompt label, .prompt .home { color: var(--hi); }
+.prompt input {
+  flex: 1; min-width: 0; font: inherit; color: var(--hi); background: transparent;
+  border: 0; border-bottom: 1px solid #333; padding: 0.1rem 0; outline: none;
+  caret-color: var(--hi); caret-shape: block;
+}
+.prompt input:focus { border-bottom-color: var(--dim); }
+
+/* results: the markdown, verbatim */
+.results { width: min(52rem, 100% - 2rem); margin: 2rem auto 4rem; }
+.results .raw { color: var(--dim); font-size: 13px; margin: 0.4rem 0 2rem; }
+.results .raw a { color: var(--dim); }

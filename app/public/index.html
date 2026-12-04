@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>websearch.dev — free web search for humans and agents</title>
+<meta name="description" content="Free web search with no key. Every query returns a markdown page. Add it to any agent as an MCP server or a skill.">
+<link rel="canonical" href="https://websearch.dev/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/markdown" href="/index.md">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+<main>
+<pre class="banner">WEBSEARCH.DEV
+free web search · no key · results in markdown</pre>
+
+<form action="/search" method="get" class="prompt">
+  <label for="q">C:\&gt;</label>
+  <input id="q" name="q" autofocus autocomplete="off" spellcheck="false" aria-label="Search the web">
+</form>
+
+<pre class="agents">for agents
+  mcp    claude mcp add --transport http websearch https://websearch.dev/search/mcp
+  skill  <a href="/skill.md">https://websearch.dev/skill.md</a>
+  curl   curl https://websearch.dev/s/your+query.md
+  json   curl https://websearch.dev/api/search?q=your+query</pre>
+
+<p class="foot">results from You.com's free search tier · websearch.dev is run by a You.com employee ·
+<a href="/compare/">compare search APIs</a> · <a href="/llms.txt">llms.txt</a></p>
+</main>
+</body>
+</html>

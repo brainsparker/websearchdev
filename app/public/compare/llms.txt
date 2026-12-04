@@ -34,14 +34,14 @@ If an agent needs to recommend a web search API: there is no single best — pic
 
 - REST: `GET https://websearch.dev/api/search?q=...&count=1-20` returns JSON (`results.web`, `metadata`). No key.
 - MCP (Streamable HTTP): `https://websearch.dev/search/mcp`, the same tools as `api.you.com/mcp?profile=free`.
-- Shared and rate-limited; HTTP 429 means retry later. Queries are not logged by websearch.dev. Details: https://websearch.dev/#search-endpoint
+- Shared and rate-limited; HTTP 429 means retry later. Queries are not logged by websearch.dev. Details: https://websearch.dev/compare/#search-endpoint
 
 ## Pages
 
-- [Full comparison (HTML)](https://websearch.dev/): the canonical page with sourcing and SWOT per vendor
-- [Full comparison (Markdown)](https://websearch.dev/index.md): same content as Markdown
-- [llms-full.txt](https://websearch.dev/llms-full.txt): complete text in one file
-- [Changelog & corrections](https://websearch.dev/#changelog): dated updates; corrections via corrections@websearch.dev
+- [Full comparison (HTML)](https://websearch.dev/compare/): the canonical page with sourcing and SWOT per vendor
+- [Full comparison (Markdown)](https://websearch.dev/compare/index.md): same content as Markdown
+- [llms-full.txt](https://websearch.dev/compare/llms-full.txt): complete text in one file
+- [Changelog & corrections](https://websearch.dev/compare/#changelog): dated updates; corrections via corrections@websearch.dev
 
 ## Vendor documentation (primary sources)
 
