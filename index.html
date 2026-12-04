@@ -25,7 +25,7 @@
       "headline": "The Web Search API Landscape: You.com vs Exa vs Parallel vs Tavily vs Keenable",
       "description": "A long-form, sourced comparison of the five web search APIs for developers and AI agents.",
       "datePublished": "2026-11-11",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-12-04",
       "author": { "@type": "Organization", "name": "websearch.dev", "url": "https://websearch.dev/" },
       "publisher": { "@type": "Organization", "name": "websearch.dev", "url": "https://websearch.dev/" },
       "mainEntityOfPage": "https://websearch.dev/"
@@ -112,7 +112,9 @@
     the five companies covered here. Rather than pretend otherwise: every factual claim on this page
     links to a public source, every price carries an as-of date, and each vendor — employer included —
     gets an explicit <em>Weaknesses</em> list. Errors or staleness? See the
-    <a href="#changelog">changelog &amp; corrections</a> policy.
+    <a href="#changelog">changelog &amp; corrections</a> policy. The site also runs a
+    <a href="#search-endpoint">free search endpoint</a> that is You.com's keyless tier, passed through
+    and labeled as such.
   </div>
 </div>
 
@@ -130,6 +132,7 @@
     <li><a href="#use-cases">Winners by use case</a></li>
     <li><a href="#agent-scorecard">The agent-readiness scorecard</a></li>
     <li><a href="#honorable-mentions">Honorable mentions</a></li>
+    <li><a href="#search-endpoint">Free search endpoint</a></li>
     <li><a href="#faq">FAQ</a></li>
     <li><a href="#sources">Sources</a></li>
     <li><a href="#changelog">Changelog &amp; corrections</a></li>
@@ -687,9 +690,43 @@
   </ul>
 </section>
 
+<!-- ============ SEARCH ENDPOINT ============ -->
+<section id="search-endpoint">
+  <h2><span class="no">11</span>Free search endpoint</h2>
+  <div class="disclosure">
+    <strong>Disclosure.</strong> This endpoint is <strong>You.com's</strong> keyless free tier, the
+    <code>?profile=free</code> MCP server listed in the You.com section,<sup><a href="#src-2">2</a></sup>
+    passed through websearch.dev. The author works at You.com. It is offered because it is the free
+    option that needs no account at all, not because of any verdict on this page. Keenable also offers
+    keyless access directly.<sup><a href="#src-13">13</a></sup>
+  </div>
+  <p>No key, no account, no signup. Two ways in:</p>
+  <h3>REST</h3>
+  <pre><code>curl 'https://websearch.dev/api/search?q=rust+async+runtimes&amp;count=5'</code></pre>
+  <p>Returns JSON with <code>results.web</code> (url, title, description, snippets, page_age),
+  <code>results.news</code> when relevant, and <code>metadata</code>. Parameters:</p>
+  <ul>
+    <li><code>q</code> (required): the query, up to 400 characters. <code>site:</code>, <code>lang:</code>, and <code>loc:</code> operators work inline.</li>
+    <li><code>count</code>: 1–20 results, default 10.</li>
+    <li><code>offset</code>: page, 0–9, in multiples of <code>count</code>.</li>
+    <li><code>freshness</code>: <code>day</code>, <code>week</code>, <code>month</code>, <code>year</code>, or <code>YYYY-MM-DDtoYYYY-MM-DD</code>.</li>
+    <li><code>extraction</code>: <code>highlights</code> (default) or <code>none</code>.</li>
+    <li><code>safesearch</code>: <code>off</code>, <code>moderate</code>, or <code>strict</code>.</li>
+  </ul>
+  <h3>MCP</h3>
+  <p>Point any MCP client that speaks Streamable HTTP at <code>https://websearch.dev/search/mcp</code>.
+  It exposes the same tools as <code>api.you.com/mcp?profile=free</code>, unchanged.</p>
+  <pre><code>claude mcp add --transport http websearch https://websearch.dev/search/mcp</code></pre>
+  <h3>Limits and privacy</h3>
+  <p>The free tier is rate-limited and shared by everyone using this endpoint. A
+  <code>429</code> means wait and retry. For production traffic, get your own key from any vendor
+  above. websearch.dev does not log or store queries. They go to You.com under
+  <a href="https://you.com/privacy">its privacy policy</a>.</p>
+</section>
+
 <!-- ============ FAQ ============ -->
 <section id="faq" class="faq">
-  <h2><span class="no">11</span>FAQ</h2>
+  <h2><span class="no">12</span>FAQ</h2>
 
   <details>
     <summary>Which web search API is the best overall?</summary>
@@ -746,7 +783,7 @@
 
 <!-- ============ SOURCES ============ -->
 <section id="sources">
-  <h2><span class="no">12</span>Sources</h2>
+  <h2><span class="no">13</span>Sources</h2>
   <p class="small muted">All links retrieved November 11, 2026. Funding figures not drawn from a
   vendor's own announcement are marked "reported" in the text and sourced to public records.</p>
   <ol class="sources">
@@ -773,7 +810,7 @@
 
 <!-- ============ CHANGELOG ============ -->
 <section id="changelog" class="changelog">
-  <h2><span class="no">13</span>Changelog &amp; corrections</h2>
+  <h2><span class="no">14</span>Changelog &amp; corrections</h2>
   <p>Pricing in this market moves quarterly. Each vendor section carries its own "last verified" date;
   material changes are logged here. Spot an error? Email
   <a href="mailto:corrections@websearch.dev">corrections@websearch.dev</a> — sourced corrections are
@@ -782,6 +819,7 @@
   <table>
     <thead><tr><th>Date</th><th>Change</th></tr></thead>
     <tbody>
+      <tr><td class="num">2026-12-04</td><td>Added the <a href="#search-endpoint">free search endpoint</a> (You.com's keyless tier, passed through and disclosed).</td></tr>
       <tr><td class="num">2026-11-11</td><td>Initial publication. All five vendor sections verified against public docs same-day.</td></tr>
     </tbody>
   </table>

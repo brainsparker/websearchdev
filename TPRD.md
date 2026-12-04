@@ -146,7 +146,7 @@ One YAML record per provider, validated against a JSON Schema.
 ### 6.4 Run — test it on your own queries
 
 - **Open specification:** one request and response schema for search, fetch, and research, published as OpenAPI with a conformance test suite. Offered to gateway and SDK authors to adopt.
-- **Open SDK and CLI** (TypeScript and Python): adapters for each provider, bring your own keys, runs entirely on the user's machine. No hosted proxy, no markup, no traffic through websearch.dev.
+- **Open SDK and CLI** (TypeScript and Python): adapters for each provider, bring your own keys, runs entirely on the user's machine. No hosted proxy, no markup, no traffic through websearch.dev (the one disclosed exception is the keyless You.com endpoint in §13).
 - **Eval runner:** `websearch eval --queries mine.jsonl --providers a,b,c` runs the user's queries against chosen providers and writes a report on relevance (judge model of the user's choice), latency, and cost.
 - **Opt-in result sharing:** users may submit aggregate results. This becomes the only evidence source built on real workloads.
 
@@ -285,7 +285,8 @@ Not acceptable: paid placement, affiliate links, or sponsorship from a single ve
 
 ## 13. Non-goals
 
-- A hosted search gateway or any proxying of user queries.
+- A hosted search gateway, or any proxying of user queries beyond the one exception below.
+  - **Exception (added 2026-12-04):** `/api/search` and `/search/mcp` pass queries through to You.com's keyless free MCP profile (`api.you.com/mcp?profile=free`). It serves only that one free endpoint, adds no markup, keeps no logs, and is labeled on the page with the author's employment disclosure. It must not become a multi-provider gateway, and the advisor must not route to it.
 - A new headline relevance benchmark.
 - Operating a search index.
 - Accounts, comments, or a newsletter. The change feed covers subscription.

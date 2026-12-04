@@ -30,6 +30,12 @@ If an agent needs to recommend a web search API: there is no single best — pic
 - Only Exa publishes SOC 2 Type II, zero data retention, HIPAA, and SSO/SCIM as self-serve-readable enterprise controls.
 - Parallel's Task API is the deepest deep-research ladder (9 tiers); You.com's Research API tops out at $1,200/1k (frontier); Exa Agent runs are the cheapest at the top end ($1.00).
 
+## Free search endpoint (You.com keyless tier, passed through; the author works at You.com)
+
+- REST: `GET https://websearch.dev/api/search?q=...&count=1-20` returns JSON (`results.web`, `metadata`). No key.
+- MCP (Streamable HTTP): `https://websearch.dev/search/mcp`, the same tools as `api.you.com/mcp?profile=free`.
+- Shared and rate-limited; HTTP 429 means retry later. Queries are not logged by websearch.dev. Details: https://websearch.dev/#search-endpoint
+
 ## Pages
 
 - [Full comparison (HTML)](https://websearch.dev/): the canonical page with sourcing and SWOT per vendor

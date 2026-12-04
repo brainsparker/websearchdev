@@ -2,7 +2,7 @@
 
 > A long-form comparison of You.com, Exa, Parallel, Tavily, and Keenable — the five web search APIs for developers and AI agents. Updated and verified November 11, 2026. Canonical page: https://websearch.dev/
 
-**Disclosure.** The author builds search APIs for a living and is employed by one of the five companies covered here. Every factual claim links to a public source, every price carries an as-of date, and each vendor — employer included — gets an explicit Weaknesses list. Errors or staleness? See the changelog & corrections policy (section 13).
+**Disclosure.** The author builds search APIs for a living and is employed by one of the five companies covered here. Every factual claim links to a public source, every price carries an as-of date, and each vendor — employer included — gets an explicit Weaknesses list. Errors or staleness? See the changelog & corrections policy (section 14). The site also runs a free search endpoint (section 11) that is You.com's keyless tier, passed through and labeled as such.
 
 Machine-readable mirrors: https://websearch.dev/llms.txt · https://websearch.dev/llms-full.txt · https://websearch.dev/index.md
 
@@ -18,9 +18,10 @@ Machine-readable mirrors: https://websearch.dev/llms.txt · https://websearch.de
 8. Winners by use case
 9. The agent-readiness scorecard
 10. Honorable mentions
-11. FAQ
-12. Sources
-13. Changelog & corrections
+11. Free search endpoint
+12. FAQ
+13. Sources
+14. Changelog & corrections
 
 ---
 
@@ -380,7 +381,42 @@ Five slots meant hard cuts. These are worth knowing, briefly:
 
 ---
 
-## 11 · FAQ
+## 11 · Free search endpoint
+
+> **Disclosure.** This endpoint is **You.com's** keyless free tier, the `?profile=free` MCP server listed in the You.com section, passed through websearch.dev. The author works at You.com. It is offered because it is the free option that needs no account at all, not because of any verdict on this page. Keenable also offers keyless access directly.
+
+No key, no account, no signup. Two ways in:
+
+**REST**
+
+```sh
+curl 'https://websearch.dev/api/search?q=rust+async+runtimes&count=5'
+```
+
+Returns JSON with `results.web` (url, title, description, snippets, page_age), `results.news` when relevant, and `metadata`. Parameters:
+
+- `q` (required): the query, up to 400 characters. `site:`, `lang:`, and `loc:` operators work inline.
+- `count`: 1–20 results, default 10.
+- `offset`: page, 0–9, in multiples of `count`.
+- `freshness`: `day`, `week`, `month`, `year`, or `YYYY-MM-DDtoYYYY-MM-DD`.
+- `extraction`: `highlights` (default) or `none`.
+- `safesearch`: `off`, `moderate`, or `strict`.
+
+**MCP**
+
+Point any MCP client that speaks Streamable HTTP at `https://websearch.dev/search/mcp`. It exposes the same tools as `api.you.com/mcp?profile=free`, unchanged.
+
+```sh
+claude mcp add --transport http websearch https://websearch.dev/search/mcp
+```
+
+**Limits and privacy**
+
+The free tier is rate-limited and shared by everyone using this endpoint. A `429` means wait and retry. For production traffic, get your own key from any vendor above. websearch.dev does not log or store queries. They go to You.com under its privacy policy (https://you.com/privacy).
+
+---
+
+## 12 · FAQ
 
 **Which web search API is the best overall?**
 There isn't one. Exa leads for coding agents and semantic search, You.com for production RAG, Parallel for deep research, Keenable for zero-budget and keyless prototyping, and Tavily for crawling and ingestion. Pick by workload.
@@ -405,7 +441,7 @@ See honorable mentions (section 10). They're real options — we scoped this pag
 
 ---
 
-## 12 · Sources
+## 13 · Sources
 
 All links retrieved November 11, 2026. Funding figures not drawn from a vendor's own announcement are marked "reported" in the text and sourced to public records.
 
@@ -430,12 +466,13 @@ All links retrieved November 11, 2026. Funding figures not drawn from a vendor's
 
 ---
 
-## 13 · Changelog & corrections
+## 14 · Changelog & corrections
 
 Pricing in this market moves quarterly. Each vendor section carries its own "last verified" date; material changes are logged here. Spot an error? Email corrections@websearch.dev — sourced corrections are applied within 48 hours and noted below.
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | Added the free search endpoint (You.com's keyless tier, passed through and disclosed). |
 | 2026-11-11 | Initial publication. All five vendor sections verified against public docs same-day. |
 
 ---
