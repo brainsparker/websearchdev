@@ -383,7 +383,7 @@ Five slots meant hard cuts. These are worth knowing, briefly:
 
 ## 11 · Free search endpoint
 
-> **Disclosure.** This endpoint runs on **You.com's** Web Search API, paid for with websearch.dev's own key. If that fails, it falls back to You.com's keyless free tier (the `?profile=free` MCP server in the You.com section). The MCP endpoint passes through to that free tier. The author works at You.com. The endpoint exists so anyone can search with no account, not because of any verdict on this page. Keenable also offers keyless access directly.
+> **Disclosure.** This endpoint runs on **You.com's** Web Search API, paid for with websearch.dev's own key. If that fails, it falls back to You.com's keyless free tier (the `?profile=free` MCP server in the You.com section). The MCP endpoint uses the same search. The site keeps anonymous request counts only (channel, client type, success), with no IPs, queries or cookies. The author works at You.com. The endpoint exists so anyone can search with no account, not because of any verdict on this page. Keenable also offers keyless access directly.
 
 No key, no account, no signup. Two ways in:
 
@@ -404,7 +404,7 @@ Returns JSON with `results.web` (url, title, description, snippets, page_age), `
 
 **MCP**
 
-Point any MCP client that speaks Streamable HTTP at `https://websearch.dev/search/mcp`. It passes through to You.com's keyless free tier (`api.you.com/mcp/free`), unchanged. That tier is rate-limited per IP, and all of this site's traffic shares one IP, so connecting to `https://api.you.com/mcp/free` directly usually works better.
+Point any MCP client that speaks Streamable HTTP at `https://websearch.dev/search/mcp`. It offers one tool, `search` (query, count, freshness, page), backed by the same search and one-hour cache as the REST endpoint, and returns markdown results. Uncached searches are limited to 60 per minute per address.
 
 ```sh
 claude mcp add --transport http websearch https://websearch.dev/search/mcp
@@ -472,6 +472,7 @@ Pricing in this market moves quarterly. Each vendor section carries its own "las
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | The MCP endpoint is now its own server on the same keyed search; anonymous request counts added. |
 | 2026-12-04 | The free search endpoint now uses You.com's Web Search API on the site's own key, falling back to the keyless free tier. |
 | 2026-12-04 | Added the free search endpoint (You.com's keyless tier, passed through and disclosed). |
 | 2026-11-11 | Initial publication. All five vendor sections verified against public docs same-day. |

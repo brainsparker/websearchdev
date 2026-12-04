@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>websearch.dev — free web search for humans and agents</title>
 <meta name="description" content="Free web search with no key. Every query returns a markdown page. Add it to any agent as an MCP server or a skill.">
+<meta property="og:title" content="websearch.dev — free web search for agents">
+<meta property="og:description" content="Every web search is a URL that returns markdown. No key. One line to add to Claude Code, Codex, Cursor or VS Code.">
+<meta property="og:url" content="https://websearch.dev/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://websearch.dev/">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/markdown" href="/index.md">
@@ -20,11 +25,16 @@ free web search · no key · results in markdown</pre>
   <input id="q" name="q" autofocus autocomplete="off" spellcheck="false" aria-label="Search the web">
 </form>
 
-<pre class="agents">for agents
-  mcp    claude mcp add --transport http websearch https://websearch.dev/search/mcp
-  skill  <a href="/skill.md">https://websearch.dev/skill.md</a>
-  curl   curl https://websearch.dev/s/your+query.md
-  json   curl https://websearch.dev/api/search?q=your+query</pre>
+<p class="foot">try <a href="/s/rust+async+runtimes.md">rust async runtimes</a> · <a href="/s/postgres+18+release+notes.md">postgres 18 release notes</a></p>
+
+<pre class="agents">for agents · mcp <span class="hi">https://websearch.dev/search/mcp</span>
+  claude  claude mcp add --transport http websearch https://websearch.dev/search/mcp
+  codex   codex mcp add websearch --url https://websearch.dev/search/mcp
+  vscode  Command Palette › MCP: Add Server › HTTP › paste the mcp url
+  cursor  Settings › MCP › Add new server › paste the mcp url
+  skill   <a href="/skill.md">https://websearch.dev/skill.md</a> (install line inside)
+  curl    curl https://websearch.dev/s/your+query.md
+  json    curl https://websearch.dev/api/search?q=your+query</pre>
 
 <p class="foot"><a href="/compare/">compare search APIs</a> · <a href="/llms.txt">llms.txt</a></p>
 </main>

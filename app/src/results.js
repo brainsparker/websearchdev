@@ -9,12 +9,13 @@
 // of downloading it; everyone else gets text/markdown. The body is identical.
 //
 // Optional params: count (1-20), freshness (day|week|month|year|range), page (1-10).
-// Successful pages are cached for an hour so repeat queries don't spend the free quota.
+// Results are cached for an hour (search.js), so repeat queries cost nothing.
 
-import { parseArgs, youSearch, DEFAULT_COUNT } from "./you.js";
+import { parseArgs, DEFAULT_COUNT } from "./you.js";
+import { cachedSearch } from "./search.js";
+import { track, clientFamily, resultCount } from "./metrics.js";
 
 const ORIGIN = "https://websearch.dev";
-const CACHE_TTL = 3600;
 const KEPT_PARAMS = ["count", "freshness", "page"];
 
 // Query <-> path segment. Spaces become "+", everything else is percent-encoded.
@@ -54,6 +55,9 @@ export async function handleResult(request, env, ctx) {
 }
 
 async function resultPage(request, env, ctx, q, params, browser) {
+  const started = Date.now();
+  const channel = browser ? "md_browser" : "md_agent";
+  const client = clientFamily(request.headers.get("User-Agent"));
   const page = params.has("page") ? Number(params.get("page")) : 1;
   if (!Number.isInteger(page) || page < 1 || page > 10) {
     return deliver(errorMd(q, 400, "`page` must be an integer from 1 to 10."), 400, browser, q);
@@ -65,24 +69,18 @@ async function resultPage(request, env, ctx, q, params, browser) {
   const { args, error } = parseArgs(p, q);
   if (error) return deliver(errorMd(q, 400, error), 400, browser, q);
 
-  // Cache key: the canonical raw-markdown URL.
   const canonical = `${ORIGIN}/s/${toSegment(args.query)}.md${keptParams(params)}`;
-  const cache = caches.default;
-  const cacheKey = new Request(canonical);
-  const hit = await cache.match(cacheKey);
-  if (hit) return deliver(await hit.text(), 200, browser, args.query, "HIT");
-
-  const r = await youSearch(args, env);
+  const r = await cachedSearch(args, env, ctx, request);
+  const event = { channel, client, latencyMs: Date.now() - started };
   if (!r.ok) {
+    track(env, { ...event, status: r.status });
     return deliver(errorMd(args.query, r.status, r.message, canonical), r.status, browser, args.query, "MISS",
       r.retryAfter ? { "Retry-After": r.retryAfter } : {});
   }
 
-  const md = renderMarkdown(args, page, params, r.data, r.source);
-  ctx.waitUntil(cache.put(cacheKey, new Response(md, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": `public, max-age=${CACHE_TTL}` },
-  })));
-  return deliver(md, 200, browser, args.query, "MISS");
+  track(env, { ...event, source: r.cache === "HIT" ? "cache" : r.source, results: resultCount(r.data) });
+  const md = renderMarkdown(args, page, params, r.data, r.source, { fetchedAt: r.fetchedAt });
+  return deliver(md, 200, browser, args.query, r.cache);
 }
 
 function deliver(md, status, browser, q, cacheStatus = "MISS", extra = {}) {
@@ -125,14 +123,15 @@ function renderItem(n, item) {
   return lines.join("\n");
 }
 
-function renderMarkdown(args, page, params, data, source) {
+// Render one results page. `footer: false` drops the links section (used by MCP).
+export function renderMarkdown(args, page, params, data, source, { fetchedAt, footer = true } = {}) {
   const via = source === "api" ? "You.com Web Search API" : "You.com free tier";
   const web = data.results?.web ?? [];
   const news = data.results?.news ?? [];
   const seg = toSegment(args.query);
   const self = `${ORIGIN}/s/${seg}.md${keptParams(params)}`;
   const latency = typeof data.metadata?.latency === "number" ? ` · ${data.metadata.latency.toFixed(2)}s` : "";
-  const now = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const now = (fetchedAt ?? new Date().toISOString()).slice(0, 16).replace("T", " ");
 
   const out = [
     `# ${oneLine(args.query)}`,
@@ -155,6 +154,12 @@ function renderMarkdown(args, page, params, data, source) {
     news.forEach((item, i) => out.push(renderItem(i + 1, item)));
   }
 
+  if (!footer) {
+    if (web.length >= (args.count ?? DEFAULT_COUNT) && page < 10) out.push(`More results: call search again with page=${page + 1}.`, "");
+    while (out[out.length - 1] === "") out.pop();
+    return out.join("\n") + "\n";
+  }
+
   const next = new URLSearchParams();
   for (const k of ["count", "freshness"]) if (params.has(k)) next.set(k, params.get(k));
   next.set("page", String(page + 1));
@@ -165,7 +170,8 @@ function renderMarkdown(args, page, params, data, source) {
     "",
     ...(web.length >= count && page < 10 ? [`Next page: ${ORIGIN}/s/${seg}.md?${next}`, ""] : []),
     `New search: ${ORIGIN}/s/your+query.md`,
-    `JSON: ${ORIGIN}/api/search?q=${seg} · MCP: ${ORIGIN}/search/mcp · Skill: ${ORIGIN}/skill.md`,
+    `JSON: ${ORIGIN}/api/search?q=${seg}`,
+    `Add to your agent: MCP ${ORIGIN}/search/mcp · Skill ${ORIGIN}/skill.md`,
     "",
     `Results from You.com search. websearch.dev is run by a You.com employee: ${ORIGIN}/compare/#search-endpoint`,
     "",

@@ -695,7 +695,8 @@
     <strong>Disclosure.</strong> This endpoint runs on <strong>You.com's</strong> Web Search API,
     paid for with websearch.dev's own key. If that fails, it falls back to You.com's keyless free tier
     (the <code>?profile=free</code> MCP server in the You.com section).<sup><a href="#src-2">2</a></sup>
-    The MCP endpoint passes through to that free tier. The author works at You.com. The endpoint
+    The MCP endpoint uses the same search. The site keeps anonymous request counts only (channel,
+    client type, success), with no IPs, queries or cookies. The author works at You.com. The endpoint
     exists so anyone can search with no account, not because of any verdict on this page. Keenable
     also offers keyless access directly.<sup><a href="#src-13">13</a></sup>
   </div>
@@ -714,9 +715,9 @@
   </ul>
   <h3>MCP</h3>
   <p>Point any MCP client that speaks Streamable HTTP at <code>https://websearch.dev/search/mcp</code>.
-  It passes through to You.com's keyless free tier (<code>api.you.com/mcp/free</code>), unchanged.
-  That tier is rate-limited per IP, and all of this site's traffic shares one IP, so connecting to
-  <code>https://api.you.com/mcp/free</code> directly usually works better.</p>
+  It offers one tool, <code>search</code> (query, count, freshness, page), backed by the same
+  search and one-hour cache as the REST endpoint, and returns markdown results. Uncached searches
+  are limited to 60 per minute per address.</p>
   <pre><code>claude mcp add --transport http websearch https://websearch.dev/search/mcp</code></pre>
   <h3>Limits and privacy</h3>
   <p>Results pages are cached for an hour. A <code>429</code> means search is busy: wait and retry.
@@ -819,6 +820,7 @@
   <table>
     <thead><tr><th>Date</th><th>Change</th></tr></thead>
     <tbody>
+      <tr><td class="num">2026-12-04</td><td>The <a href="#search-endpoint">MCP endpoint</a> is now its own server on the same keyed search; anonymous request counts added.</td></tr>
       <tr><td class="num">2026-12-04</td><td>The <a href="#search-endpoint">free search endpoint</a> now uses You.com's Web Search API on the site's own key, falling back to the keyless free tier.</td></tr>
       <tr><td class="num">2026-12-04</td><td>Added the <a href="#search-endpoint">free search endpoint</a> (You.com's keyless tier, passed through and disclosed).</td></tr>
       <tr><td class="num">2026-11-11</td><td>Initial publication. All five vendor sections verified against public docs same-day.</td></tr>

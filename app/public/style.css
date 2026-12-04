@@ -14,12 +14,13 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; 
 /* landing: everything centered */
 .home main {
   min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
-  width: min(42rem, 100% - 2rem); margin: 0 auto; gap: 2rem;
+  width: min(48rem, 100% - 2rem); margin: 0 auto; gap: 2rem;
 }
 .banner { color: var(--hi); }
 .banner::first-line { letter-spacing: 0.3em; }
 .agents, .foot { color: var(--dim); font-size: 13px; }
 .foot { margin: 0; }
+.agents .hi { color: var(--hi); }
 
 /* prompt line */
 .prompt { display: flex; align-items: baseline; gap: 0.6ch; }

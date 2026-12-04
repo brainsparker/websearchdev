@@ -1,10 +1,10 @@
-// websearch.dev — free web search for humans and agents, on You.com's keyless tier.
+// websearch.dev — free web search for humans and agents, on You.com search.
 //
 //   /                 search box (browsers) or markdown help (agents, curl)
 //   /search?q=        form target; browsers redirect to /s/<query>, others get markdown
 //   /s/<query>[.md]   one markdown results page per query
 //   /api/search?q=    JSON
-//   /search/mcp       MCP passthrough to api.you.com/mcp?profile=free
+//   /search/mcp       MCP server (one tool: search), same keyed search as the pages
 //   everything else   static files in app/public (skill.md, llms.txt, /compare/ article)
 
 import { handleApi } from "./api.js";
@@ -16,8 +16,8 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    if (pathname === "/api/search") return handleApi(request, env);
-    if (pathname === "/search/mcp") return handleMcp(request);
+    if (pathname === "/api/search") return handleApi(request, env, ctx);
+    if (pathname === "/search/mcp") return handleMcp(request, env, ctx);
 
     if (pathname === "/search" || pathname.startsWith("/s/")) {
       if (request.method !== "GET" && request.method !== "HEAD") {
