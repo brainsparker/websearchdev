@@ -1,91 +1,95 @@
-/* websearch.dev/compare — the long-form article on the same DOS-plain base as the app.
-   Loaded after /style.css, which sets the tokens, font, colors and links. */
+/* websearch.dev/compare: the article as a markdown document on a terminal.
+   Loaded after /style.css (tokens, font, colors, links, .prompt). One column,
+   one type size for headings, no boxes; structure comes from markdown marks. */
 
-.article { --rule: #2a2a2a; --line: #3a3a3a; }
+.article { --rule: #262626; }
+.wrap { width: min(46rem, 100% - 2rem); margin: 0 auto; }
 
-.wrap { width: min(54rem, 100% - 2rem); margin: 0 auto; }
+/* header: the same prompt as the home page */
+.sitehead { padding: 2rem 0 0; margin-bottom: 3.5rem; }
+.crumbs { color: var(--dim); font-size: 13px; margin-top: 0.6rem; }
+.crumbs a { color: var(--dim); }
+.crumbs a:hover, .crumbs a:focus-visible { color: var(--hi); }
 
-/* masthead: a prompt line, like the app */
-.sitehead { border-bottom: 1px solid var(--rule); padding: 1rem 0; margin-bottom: 3rem; }
-.sitehead .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 2ch; align-items: baseline; justify-content: space-between; }
-.wordmark { color: var(--hi); }
-.wordmark::before { content: "C:\\> "; color: var(--dim); }
-.wordmark span { color: var(--dim); }
-.sitehead nav { display: flex; flex-wrap: wrap; gap: 0 2ch; font-size: 13px; }
-.sitehead nav a { color: var(--dim); }
-.sitehead nav a:hover, .sitehead nav a:focus-visible { color: var(--hi); }
-
-/* type */
-.article p, .article li, .article dd { max-width: 72ch; }
+/* text */
 .article p { margin: 0 0 1.1rem; }
-h1, h2, h3 { color: var(--hi); font-weight: 700; line-height: 1.3; }
-h1 { font-size: 1.6rem; margin: 0.4rem 0 1.2rem; letter-spacing: 0.02em; }
-h2 { font-size: 1.15rem; margin: 4rem 0 1rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
-h3 { font-size: 1rem; margin: 2rem 0 0.6rem; }
-h3::before { content: "## "; color: var(--dim); font-weight: 400; }
-h2 .no { display: block; color: var(--dim); font-weight: 400; font-size: 13px; margin-bottom: 0.3rem; }
 strong { color: var(--hi); }
+em { font-style: normal; color: var(--hi); }
 code { font: inherit; color: var(--hi); }
 sup { font-size: 0.7em; line-height: 0; }
 sup a { color: var(--dim); }
-ul, ol { padding-left: 2.5ch; margin: 0 0 1.1rem; }
-li { margin: 0.3rem 0; }
+
+/* headings: markdown marks, all one size */
+h1, h2, h3 { font-size: inherit; color: var(--hi); font-weight: 700; line-height: 1.5; margin: 0; }
+h1::before { content: "# "; color: var(--dim); }
+h2::before { content: "## "; color: var(--dim); font-weight: 400; }
+h3::before { content: "### "; color: var(--dim); font-weight: 400; }
+h1 { margin: 0.3rem 0 1rem; }
+h2 { margin: 4.5rem 0 1rem; }
+h3 { margin: 2rem 0 0.5rem; }
+/* section number on its own dim line above the "## " heading */
+h2:has(.no) { display: grid; grid-template-columns: auto 1fr; column-gap: 1ch; }
+h2:has(.no)::before { content: "##"; }
+h2:has(.no)::before { grid-row: 2; grid-column: 1; }
+h2 .no { grid-row: 1; grid-column: 1 / -1; color: var(--dim); font-weight: 400; font-size: 13px; }
+
+/* lists */
+ul, ol { padding-left: 3ch; margin: 0 0 1.1rem; }
+li { margin: 0.25rem 0; }
 ul li::marker { content: "- "; color: var(--dim); }
+ol li::marker { color: var(--dim); }
+.pros li::marker { content: "+ "; color: var(--link); }
+.cons li::marker { content: "- "; color: #d19a8f; }
 
 /* hero */
 .kicker, .meta, .small, .muted { color: var(--dim); font-size: 13px; }
-.lede { color: var(--hi); }
-.standfirst { color: var(--hi); }
+.lede, .standfirst { color: var(--hi); }
 
-/* boxes: a 1px border, never filled */
-.disclosure {
-  border: 1px solid var(--line); padding: 0.9rem 1.1rem; margin: 1.5rem 0; font-size: 14px;
+/* blockquote-style asides */
+.disclosure, .bestfor {
+  border-left: 1px solid var(--dim); padding: 0 0 0 2ch; margin: 1.5rem 0; color: var(--fg);
 }
 .disclosure p:last-child { margin-bottom: 0; }
 
-/* contents */
-.toc { margin: 0 0 1rem; }
-.toc h2 { border: 0; margin: 0 0 0.5rem; padding: 0; font-size: 13px; color: var(--dim); font-weight: 400; }
-.toc ol { columns: 2 18rem; column-gap: 3ch; font-size: 14px; margin-top: 0; }
-.toc li { margin: 0 0 0.3rem; break-inside: avoid; }
+/* contents: a plain numbered list */
+.toc { margin: 0; }
+.toc h2 { margin: 0 0 0.4rem; color: var(--dim); font-weight: 400; }
+.toc h2::before { content: "## "; }
+.toc ol { margin: 0; padding-left: 4ch; }
+.toc li { margin: 0.1rem 0; }
 
-/* vendor fact sheets: a two-column key/value list */
-.facts { margin: 1.5rem 0; border-top: 1px solid var(--rule); }
-.facts div { display: grid; grid-template-columns: 14ch 1fr; gap: 2ch; padding: 0.45rem 0; border-bottom: 1px solid var(--rule); }
-.facts dt { color: var(--dim); font-size: 13px; padding-top: 0.1rem; }
+/* vendor fact sheets: key/value lines, no grid lines */
+.facts { margin: 1.5rem 0; }
+.facts div { display: grid; grid-template-columns: 20ch 1fr; gap: 2ch; padding: 0.15rem 0; }
+.facts dt { color: var(--dim); }
 .facts dd { margin: 0; }
-@media (max-width: 34rem) { .facts div { grid-template-columns: 1fr; gap: 0.1rem; } }
-
-.pros li::marker { content: "+ "; color: var(--link); }
-.cons li::marker { content: "- "; color: #d19a8f; }
-.bestfor { color: var(--hi); }
-.bestfor::before { content: "> "; color: var(--dim); }
+@media (max-width: 36rem) { .facts div { grid-template-columns: 1fr; gap: 0; padding: 0.3rem 0; } }
 
 /* use-case verdicts */
-.verdict { border-top: 1px dashed var(--line); padding-top: 0.2rem; margin-top: 1.5rem; }
-.verdict h3 { margin-top: 1rem; }
-.winner { color: var(--link); }
+.verdict { margin-top: 1.8rem; }
+.verdict h3 { margin-top: 0; }
+.winner { color: var(--link); margin-bottom: 0.4rem; }
 
-/* tables */
+/* tables: markdown-ish, rules under the header only */
 .tablewrap { overflow-x: auto; margin: 1.5rem 0; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
-caption { text-align: left; color: var(--dim); padding-bottom: 0.6rem; }
-th, td { border: 1px solid var(--line); padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; }
-th { color: var(--hi); font-weight: 700; }
+caption { text-align: left; color: var(--dim); padding-bottom: 0.5rem; }
+th, td { padding: 0.35rem 1.5ch 0.35rem 0; text-align: left; vertical-align: top; }
+th { color: var(--hi); border-bottom: 1px dashed var(--dim); }
+tbody tr + tr td { border-top: 1px solid var(--rule); }
 td.num, th.num { white-space: nowrap; }
 
 /* faq */
-.faq details { border-bottom: 1px solid var(--rule); padding: 0.7rem 0; }
+.faq details { padding: 0.35rem 0; }
 .faq summary { cursor: pointer; color: var(--hi); list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::before { content: "[+] "; color: var(--dim); }
 .faq details[open] summary::before { content: "[-] "; }
-.faq details p { margin: 0.6rem 0 0.2rem 4ch; }
+.faq details p { margin: 0.5rem 0 0.6rem 4ch; }
 
 /* sources */
 .sources { font-size: 13px; color: var(--dim); padding-left: 4ch; }
-.sources li::marker { color: var(--dim); }
 
 /* footer */
-footer { border-top: 1px solid var(--rule); margin-top: 5rem; padding: 2rem 0 4rem; color: var(--dim); font-size: 13px; }
-footer p { max-width: 72ch; }
+footer { margin-top: 5rem; padding: 0 0 4rem; color: var(--dim); font-size: 13px; }
+footer::before { content: "---"; display: block; margin-bottom: 1rem; }
