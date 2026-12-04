@@ -16,14 +16,14 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    if (pathname === "/api/search") return handleApi(request);
+    if (pathname === "/api/search") return handleApi(request, env);
     if (pathname === "/search/mcp") return handleMcp(request);
 
     if (pathname === "/search" || pathname.startsWith("/s/")) {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method not allowed\n", { status: 405, headers: { Allow: "GET, HEAD" } });
       }
-      return pathname === "/search" ? handleSearchForm(request, ctx) : handleResult(request, ctx);
+      return pathname === "/search" ? handleSearchForm(request, env, ctx) : handleResult(request, env, ctx);
     }
 
     // Root: browsers get the search box, everything else gets the markdown version.

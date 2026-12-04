@@ -8,6 +8,7 @@ body {
 }
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
+a:focus-visible { outline: 1px solid var(--hi); outline-offset: 2px; }
 pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 
 /* landing: everything centered */
@@ -25,12 +26,7 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; 
 .prompt label, .prompt .home { color: var(--hi); }
 .prompt input {
   flex: 1; min-width: 0; font: inherit; color: var(--hi); background: transparent;
-  border: 0; border-bottom: 1px solid #333; padding: 0.1rem 0; outline: none;
+  border: 0; border-bottom: 1px solid var(--dim); padding: 0.1rem 0; outline: none;
   caret-color: var(--hi); caret-shape: block;
 }
-.prompt input:focus { border-bottom-color: var(--dim); }
-
-/* results: the markdown, verbatim */
-.results { width: min(52rem, 100% - 2rem); margin: 2rem auto 4rem; }
-.results .raw { color: var(--dim); font-size: 13px; margin: 0.4rem 0 2rem; }
-.results .raw a { color: var(--dim); }
+.prompt input:focus-visible, .prompt input:focus { border-bottom: 2px solid var(--hi); margin-bottom: -1px; }

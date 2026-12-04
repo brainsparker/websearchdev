@@ -1,9 +1,9 @@
 # websearch.dev
 
 Free web search for humans and AI agents, with no key. Every query gets its own
-markdown results page. Results come from You.com's keyless free search tier
-(`api.you.com/mcp?profile=free`), passed through. The author works at You.com;
-this is disclosed on the site.
+markdown results page. Results come from You.com's Web Search API on the site's own
+key (`YDC_API_KEY` Worker secret), falling back to You.com's keyless free tier
+(`api.you.com/mcp/free`). The author works at You.com; this is disclosed on the site.
 
 The long-form search API comparison lives at `/compare/`.
 
@@ -12,11 +12,11 @@ The long-form search API comparison lives at `/compare/`.
 | Path | What |
 |---|---|
 | `/` | Search box (browsers); markdown help (curl and agents) |
-| `/search?q=` | Form target. Browsers redirect to `/s/<query>`; others get markdown directly |
+| `/search?q=` | Form target. Browsers redirect to `/s/<query>.md`; others get markdown directly |
 | `/s/<query>.md` | Markdown results page, one stable URL per query (`?count=` `?freshness=` `?page=`) |
-| `/s/<query>` | Same markdown; browsers see it verbatim on a bare page |
+| `/s/<query>` | Alias of the `.md` page. Browsers get the markdown as `text/plain` so it displays everywhere |
 | `/api/search?q=` | JSON |
-| `/search/mcp` | MCP (Streamable HTTP) passthrough to You.com's free profile |
+| `/search/mcp` | MCP (Streamable HTTP) passthrough to You.com's keyless free tier |
 | `/skill.md` | Drop-in agent skill |
 | `/llms.txt` | Agent-facing summary |
 | `/compare/` | The comparison article (+ `/compare/index.md`, `/compare/llms.txt`, `/compare/llms-full.txt`) |
@@ -26,8 +26,8 @@ The long-form search API comparison lives at `/compare/`.
 ```
 app/
   src/index.js     router
-  src/you.js       You.com free-tier client (shared)
-  src/results.js   markdown result pages + bare HTML view, 1h cache
+  src/you.js       You.com client: keyed Web Search API, free-tier fallback
+  src/results.js   markdown result pages, 1h cache
   src/api.js       JSON endpoint
   src/mcp.js       MCP passthrough
   public/          static files (landing, style.css, skill.md, llms.txt, compare/ article)
@@ -40,8 +40,14 @@ Only files in `app/public/` are served. Internal docs at the repo root never are
 ## Local
 
 ```sh
-npx wrangler dev    # http://localhost:8787
+echo 'YDC_API_KEY=ydc-sk-...' > .dev.vars   # gitignored; omit to test the free tier
+npx wrangler dev                            # http://localhost:8787
 ```
+
+## Secrets
+
+`YDC_API_KEY` is a Worker secret, never committed. Set or rotate it with
+`npx wrangler secret put YDC_API_KEY`. Without it, search uses the free tier only.
 
 ## Deploy
 
@@ -50,12 +56,14 @@ The `websearchdev` Worker is connected to this GitHub repo: **pushing to `main` 
 
 ## Operating notes
 
-- The free tier is rate-limited and shared by every user of the site. It reports quota
-  exhaustion as a tool error; the Worker maps it to HTTP 429 with `Retry-After: 30`.
-- Successful result pages are cached for an hour (Cache API), so repeat queries are free.
-- Add a Cloudflare WAF rate-limiting rule (about 30 req/min per IP on `/s/*`, `/search*`,
-  `/api/*`) so one client can't drain the shared quota.
-- `robots.txt` disallows `/s/`, `/search` and `/api/`, and result pages send `X-Robots-Tag: noindex`, so crawlers don't spend the quota.
+- **Why the key:** You.com's free tier rate-limits by IP, and every Cloudflare Worker reaches
+  api.you.com from one shared IP (`2a06:98c0:3600::103`), so the free tier alone is busy most of
+  the time. `/search/mcp` still uses the free tier and has the same problem.
+- **The key spends real credits** ($5 / 1k searches). Successful result pages are cached for an
+  hour (Cache API), so repeat queries are free. Add a Cloudflare WAF rate-limiting rule (about
+  30 req/min per IP on `/s/*`, `/search*`, `/api/*`) so one client can't run up the bill.
+- If the keyed call fails (bad key, no credits, 429, outage), search falls back to the free tier.
+- `robots.txt` disallows `/s/`, `/search` and `/api/`, and result pages send `X-Robots-Tag: noindex`.
 - Nothing is logged. Don't add `console.log` of queries (Workers Logs is enabled).
 - `www.websearch.dev` → apex: add a Redirect Rule in the dashboard.
 

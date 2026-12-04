@@ -7,6 +7,7 @@
 <meta name="description" content="A long-form, sourced comparison of the five web search APIs for developers and AI agents: You.com, Exa, Parallel, Tavily, and Keenable. Pricing, pros, cons, SWOT, and per-use-case winners.">
 <link rel="canonical" href="https://websearch.dev/compare/">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/compare/styles.css">
 <link rel="alternate" type="text/markdown" href="/compare/index.md" title="Markdown version">
 <meta property="og:type" content="article">
@@ -80,7 +81,7 @@
 }
 </script>
 </head>
-<body>
+<body class="article">
 
 <header class="sitehead">
   <div class="wrap">
@@ -113,8 +114,7 @@
     links to a public source, every price carries an as-of date, and each vendor — employer included —
     gets an explicit <em>Weaknesses</em> list. Errors or staleness? See the
     <a href="#changelog">changelog &amp; corrections</a> policy. The site also runs a
-    <a href="#search-endpoint">free search endpoint</a> that is You.com's keyless tier, passed through
-    and labeled as such.
+    <a href="#search-endpoint">free search endpoint</a> powered by You.com's search, labeled as such.
   </div>
 </div>
 
@@ -694,11 +694,12 @@
 <section id="search-endpoint">
   <h2><span class="no">11</span>Free search endpoint</h2>
   <div class="disclosure">
-    <strong>Disclosure.</strong> This endpoint is <strong>You.com's</strong> keyless free tier, the
-    <code>?profile=free</code> MCP server listed in the You.com section,<sup><a href="#src-2">2</a></sup>
-    passed through websearch.dev. The author works at You.com. It is offered because it is the free
-    option that needs no account at all, not because of any verdict on this page. Keenable also offers
-    keyless access directly.<sup><a href="#src-13">13</a></sup>
+    <strong>Disclosure.</strong> This endpoint runs on <strong>You.com's</strong> Web Search API,
+    paid for with websearch.dev's own key. If that fails, it falls back to You.com's keyless free tier
+    (the <code>?profile=free</code> MCP server in the You.com section).<sup><a href="#src-2">2</a></sup>
+    The MCP endpoint passes through to that free tier. The author works at You.com. The endpoint
+    exists so anyone can search with no account, not because of any verdict on this page. Keenable
+    also offers keyless access directly.<sup><a href="#src-13">13</a></sup>
   </div>
   <p>No key, no account, no signup. Two ways in:</p>
   <h3>REST</h3>
@@ -715,13 +716,14 @@
   </ul>
   <h3>MCP</h3>
   <p>Point any MCP client that speaks Streamable HTTP at <code>https://websearch.dev/search/mcp</code>.
-  It exposes the same tools as <code>api.you.com/mcp?profile=free</code>, unchanged.</p>
+  It passes through to You.com's keyless free tier (<code>api.you.com/mcp/free</code>), unchanged.
+  That tier is rate-limited per IP, and all of this site's traffic shares one IP, so connecting to
+  <code>https://api.you.com/mcp/free</code> directly usually works better.</p>
   <pre><code>claude mcp add --transport http websearch https://websearch.dev/search/mcp</code></pre>
   <h3>Limits and privacy</h3>
-  <p>The free tier is rate-limited and shared by everyone using this endpoint. A
-  <code>429</code> means wait and retry. For production traffic, get your own key from any vendor
-  above. websearch.dev does not log or store queries. They go to You.com under
-  <a href="https://you.com/privacy">its privacy policy</a>.</p>
+  <p>Results pages are cached for an hour. A <code>429</code> means search is busy: wait and retry.
+  For production traffic, get your own key from any vendor above. websearch.dev does not log or
+  store queries. They go to You.com under <a href="https://you.com/privacy">its privacy policy</a>.</p>
 </section>
 
 <!-- ============ FAQ ============ -->
@@ -819,6 +821,7 @@
   <table>
     <thead><tr><th>Date</th><th>Change</th></tr></thead>
     <tbody>
+      <tr><td class="num">2026-12-04</td><td>The <a href="#search-endpoint">free search endpoint</a> now uses You.com's Web Search API on the site's own key, falling back to the keyless free tier.</td></tr>
       <tr><td class="num">2026-12-04</td><td>Added the <a href="#search-endpoint">free search endpoint</a> (You.com's keyless tier, passed through and disclosed).</td></tr>
       <tr><td class="num">2026-11-11</td><td>Initial publication. All five vendor sections verified against public docs same-day.</td></tr>
     </tbody>

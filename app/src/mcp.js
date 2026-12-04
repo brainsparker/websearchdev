@@ -4,7 +4,7 @@
 // Requests and responses (including SSE streams) are forwarded unchanged; only
 // transport headers are copied, and upstream cookies are dropped. Nothing is logged.
 
-const UPSTREAM = "https://api.you.com/mcp?profile=free";
+const UPSTREAM = "https://api.you.com/mcp/free";
 
 // Request headers the MCP Streamable HTTP transport relies on.
 const FORWARD_REQUEST = [

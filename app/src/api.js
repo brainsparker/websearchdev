@@ -22,7 +22,7 @@ function json(body, status = 200, extra = {}) {
   });
 }
 
-export async function handleApi(request) {
+export async function handleApi(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: { code: "method_not_allowed", message: "Use GET /api/search?q=..." } }, 405);
@@ -31,7 +31,7 @@ export async function handleApi(request) {
   const { args, error } = parseArgs(new URL(request.url).searchParams);
   if (error) return json({ error: { code: "invalid_request", message: error } }, 400);
 
-  const r = await youSearch(args);
+  const r = await youSearch(args, env);
   if (!r.ok) {
     return json(
       { error: { code: r.code, message: r.message } },
@@ -44,7 +44,7 @@ export async function handleApi(request) {
     ...r.data,
     attribution: {
       provider: "You.com",
-      endpoint: "https://api.you.com/mcp?profile=free",
+      source: r.source === "api" ? "You.com Web Search API" : "You.com keyless free tier",
       note: "Proxied by websearch.dev. The site's author is employed by You.com; see https://websearch.dev/compare/#search-endpoint.",
     },
   });

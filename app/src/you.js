@@ -1,7 +1,16 @@
-// Shared client for You.com's keyless free MCP profile (tool: you-search).
-// Used by both the markdown result pages and the JSON API. Nothing is logged.
+// Shared You.com search client, used by the markdown pages and the JSON API.
+//
+// With the YDC_API_KEY secret set, searches go to the Web Search API
+// (POST https://ydc-index.io/v1/search) on websearch.dev's own key. If that call
+// fails for a key, credit or rate-limit reason, it falls back to You.com's
+// keyless free MCP tier. Nothing is logged.
+//
+// Why a key: the free tier rate-limits by IP, and every Cloudflare Worker reaches
+// api.you.com from one shared IP (2a06:98c0:3600::103), so the free tier alone
+// is busy most of the time.
 
-const UPSTREAM = "https://api.you.com/mcp?profile=free";
+const SEARCH_API = "https://ydc-index.io/v1/search";
+const UPSTREAM = "https://api.you.com/mcp/free";
 export const MAX_COUNT = 20;
 export const DEFAULT_COUNT = 10;
 const EXTRACTION = new Set(["none", "highlights"]);
@@ -70,8 +79,47 @@ function extractRpcResponse(text, contentType, id) {
 const fail = (status, code, message, retryAfter) => ({ ok: false, status, code, message, retryAfter });
 const RATE_LIMITED = () => fail(429, "rate_limited", "The free search quota is busy. Try again shortly.", "30");
 
-// Run one search. Returns { ok: true, data } or { ok: false, status, code, message, retryAfter? }.
-export async function youSearch(args) {
+// Run one search. Returns { ok: true, data, source } or { ok: false, status, code, message, retryAfter? }.
+export async function youSearch(args, env = {}) {
+  if (env.YDC_API_KEY) {
+    const r = await keyedSearch(args, env.YDC_API_KEY);
+    // A bad request is the caller's fault: report it. Anything else (bad key,
+    // no credits, rate limit, outage): fall back to the free tier.
+    if (r.ok || r.status === 400) return r;
+  }
+  const r = await freeSearch(args);
+  return r.ok ? { ...r, source: "free" } : r;
+}
+
+async function keyedSearch(args, key) {
+  const body = { query: args.query, count: args.count };
+  for (const k of ["offset", "freshness", "safesearch"]) if (args[k] !== undefined) body[k] = args[k];
+  if (args.extraction === "highlights") body.extraction = { extraction_mode: "highlights" };
+
+  let res;
+  try {
+    res = await fetch(SEARCH_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": key, "User-Agent": "websearch.dev/1.0" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (e) {
+    return fail(e?.name === "TimeoutError" ? 504 : 502, "upstream_unreachable", "The search service could not be reached.");
+  }
+  if (res.status === 400 || res.status === 422) {
+    const text = await res.text();
+    return fail(400, "invalid_request", `The search service rejected the request: ${text.slice(0, 200)}`);
+  }
+  if (!res.ok) return fail(res.status === 429 ? 429 : 502, "upstream_error", `Search API returned HTTP ${res.status}.`);
+  try {
+    return { ok: true, data: await res.json(), source: "api" };
+  } catch {
+    return fail(502, "upstream_error", "Could not read the search response.");
+  }
+}
+
+async function freeSearch(args) {
   const id = crypto.randomUUID();
   let upstream;
   try {

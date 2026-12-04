@@ -2,7 +2,7 @@
 
 > A long-form comparison of You.com, Exa, Parallel, Tavily, and Keenable — the five web search APIs for developers and AI agents. Updated and verified November 11, 2026. Canonical page: https://websearch.dev/compare/
 
-**Disclosure.** The author builds search APIs for a living and is employed by one of the five companies covered here. Every factual claim links to a public source, every price carries an as-of date, and each vendor — employer included — gets an explicit Weaknesses list. Errors or staleness? See the changelog & corrections policy (section 14). The site also runs a free search endpoint (section 11) that is You.com's keyless tier, passed through and labeled as such.
+**Disclosure.** The author builds search APIs for a living and is employed by one of the five companies covered here. Every factual claim links to a public source, every price carries an as-of date, and each vendor — employer included — gets an explicit Weaknesses list. Errors or staleness? See the changelog & corrections policy (section 14). The site also runs a free search endpoint (section 11) powered by You.com's search, labeled as such.
 
 Machine-readable mirrors: https://websearch.dev/compare/llms.txt · https://websearch.dev/compare/llms-full.txt · https://websearch.dev/compare/index.md
 
@@ -383,7 +383,7 @@ Five slots meant hard cuts. These are worth knowing, briefly:
 
 ## 11 · Free search endpoint
 
-> **Disclosure.** This endpoint is **You.com's** keyless free tier, the `?profile=free` MCP server listed in the You.com section, passed through websearch.dev. The author works at You.com. It is offered because it is the free option that needs no account at all, not because of any verdict on this page. Keenable also offers keyless access directly.
+> **Disclosure.** This endpoint runs on **You.com's** Web Search API, paid for with websearch.dev's own key. If that fails, it falls back to You.com's keyless free tier (the `?profile=free` MCP server in the You.com section). The MCP endpoint passes through to that free tier. The author works at You.com. The endpoint exists so anyone can search with no account, not because of any verdict on this page. Keenable also offers keyless access directly.
 
 No key, no account, no signup. Two ways in:
 
@@ -404,7 +404,7 @@ Returns JSON with `results.web` (url, title, description, snippets, page_age), `
 
 **MCP**
 
-Point any MCP client that speaks Streamable HTTP at `https://websearch.dev/search/mcp`. It exposes the same tools as `api.you.com/mcp?profile=free`, unchanged.
+Point any MCP client that speaks Streamable HTTP at `https://websearch.dev/search/mcp`. It passes through to You.com's keyless free tier (`api.you.com/mcp/free`), unchanged. That tier is rate-limited per IP, and all of this site's traffic shares one IP, so connecting to `https://api.you.com/mcp/free` directly usually works better.
 
 ```sh
 claude mcp add --transport http websearch https://websearch.dev/search/mcp
@@ -412,7 +412,7 @@ claude mcp add --transport http websearch https://websearch.dev/search/mcp
 
 **Limits and privacy**
 
-The free tier is rate-limited and shared by everyone using this endpoint. A `429` means wait and retry. For production traffic, get your own key from any vendor above. websearch.dev does not log or store queries. They go to You.com under its privacy policy (https://you.com/privacy).
+Results pages are cached for an hour. A `429` means search is busy: wait and retry. For production traffic, get your own key from any vendor above. websearch.dev does not log or store queries. They go to You.com under its privacy policy (https://you.com/privacy).
 
 ---
 
@@ -472,6 +472,7 @@ Pricing in this market moves quarterly. Each vendor section carries its own "las
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | The free search endpoint now uses You.com's Web Search API on the site's own key, falling back to the keyless free tier. |
 | 2026-12-04 | Added the free search endpoint (You.com's keyless tier, passed through and disclosed). |
 | 2026-11-11 | Initial publication. All five vendor sections verified against public docs same-day. |
 

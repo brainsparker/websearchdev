@@ -1,9 +1,12 @@
 // Markdown result pages: one stable URL per query.
 //
-//   /s/rust+async+runtimes.md   raw markdown, always (text/markdown)
-//   /s/rust+async+runtimes      the same markdown; browsers get it on a bare page
-//   /search?q=...               form target: browsers redirect to /s/...,
+//   /s/rust+async+runtimes.md   the results page: pure markdown, nothing else
+//   /s/rust+async+runtimes      same page (alias)
+//   /search?q=...               form target: browsers redirect to /s/<query>.md,
 //                               everyone else gets the markdown directly
+//
+// Browsers receive the markdown as text/plain so every browser displays it instead
+// of downloading it; everyone else gets text/markdown. The body is identical.
 //
 // Optional params: count (1-20), freshness (day|week|month|year|range), page (1-10).
 // Successful pages are cached for an hour so repeat queries don't spend the free quota.
@@ -28,79 +31,74 @@ function keptParams(params) {
 }
 
 // GET /search?q=...
-export async function handleSearchForm(request, ctx) {
+export async function handleSearchForm(request, env, ctx) {
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").replace(/\s+/g, " ").trim();
   if (!q) return Response.redirect(`${url.origin}/`, 302);
-  const path = `/s/${toSegment(q)}`;
+  const path = `/s/${toSegment(q)}.md`;
   if (wantsHtml(request)) {
     return Response.redirect(`${url.origin}${path}${keptParams(url.searchParams)}`, 302);
   }
-  return resultPage(request, ctx, q, url.searchParams, false);
+  return resultPage(request, env, ctx, q, url.searchParams, false);
 }
 
 // GET /s/<query>[.md]
-export async function handleResult(request, ctx) {
+export async function handleResult(request, env, ctx) {
   const url = new URL(request.url);
   let seg = url.pathname.slice(3); // strip "/s/"
-  const raw = seg.endsWith(".md");
-  if (raw) seg = seg.slice(0, -3);
+  if (seg.endsWith(".md")) seg = seg.slice(0, -3);
   let q;
   try { q = fromSegment(seg).replace(/\s+/g, " ").trim(); } catch { q = ""; }
   if (!q) return Response.redirect(`${url.origin}/`, 302);
-  return resultPage(request, ctx, q, url.searchParams, !raw && wantsHtml(request));
+  return resultPage(request, env, ctx, q, url.searchParams, wantsHtml(request));
 }
 
-async function resultPage(request, ctx, q, params, html) {
+async function resultPage(request, env, ctx, q, params, browser) {
   const page = params.has("page") ? Number(params.get("page")) : 1;
   if (!Number.isInteger(page) || page < 1 || page > 10) {
-    return deliver(errorMd(q, 400, "`page` must be an integer from 1 to 10."), 400, html, q);
+    return deliver(errorMd(q, 400, "`page` must be an integer from 1 to 10."), 400, browser, q);
   }
   const p = new URLSearchParams(params);
   p.delete("page");
   p.delete("offset");
   if (page > 1) p.set("offset", String(page - 1));
   const { args, error } = parseArgs(p, q);
-  if (error) return deliver(errorMd(q, 400, error), 400, html, q);
+  if (error) return deliver(errorMd(q, 400, error), 400, browser, q);
 
   // Cache key: the canonical raw-markdown URL.
   const canonical = `${ORIGIN}/s/${toSegment(args.query)}.md${keptParams(params)}`;
   const cache = caches.default;
   const cacheKey = new Request(canonical);
   const hit = await cache.match(cacheKey);
-  if (hit) return deliver(await hit.text(), 200, html, args.query, "HIT", {}, keptParams(params));
+  if (hit) return deliver(await hit.text(), 200, browser, args.query, "HIT");
 
-  const r = await youSearch(args);
+  const r = await youSearch(args, env);
   if (!r.ok) {
-    return deliver(errorMd(args.query, r.status, r.message), r.status, html, args.query, "MISS",
-      r.retryAfter ? { "Retry-After": r.retryAfter } : {}, keptParams(params));
+    return deliver(errorMd(args.query, r.status, r.message, canonical), r.status, browser, args.query, "MISS",
+      r.retryAfter ? { "Retry-After": r.retryAfter } : {});
   }
 
-  const md = renderMarkdown(args, page, params, r.data);
+  const md = renderMarkdown(args, page, params, r.data, r.source);
   ctx.waitUntil(cache.put(cacheKey, new Response(md, {
     headers: { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": `public, max-age=${CACHE_TTL}` },
   })));
-  return deliver(md, 200, html, args.query, "MISS", {}, keptParams(params));
+  return deliver(md, 200, browser, args.query, "MISS");
 }
 
-function deliver(md, status, html, q, cacheStatus = "MISS", extra = {}, query = "") {
-  const headers = {
-    "Cache-Control": status === 200 ? "public, max-age=300" : "no-store",
-    "X-Robots-Tag": "noindex",
-    "X-Cache": cacheStatus,
-    "Access-Control-Allow-Origin": "*",
-    Vary: "Accept",
-    ...extra,
-  };
-  if (html) {
-    return new Response(htmlView(md, q, query), {
-      status,
-      headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
-    });
-  }
+function deliver(md, status, browser, q, cacheStatus = "MISS", extra = {}) {
   return new Response(md, {
     status,
-    headers: { ...headers, "Content-Type": "text/markdown; charset=utf-8" },
+    headers: {
+      "Content-Type": `${browser ? "text/plain" : "text/markdown"}; charset=utf-8`,
+      "Content-Disposition": "inline",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": status === 200 ? "public, max-age=300" : "no-store",
+      "X-Robots-Tag": "noindex",
+      "X-Cache": cacheStatus,
+      "Access-Control-Allow-Origin": "*",
+      Vary: "Accept",
+      ...extra,
+    },
   });
 }
 
@@ -127,7 +125,8 @@ function renderItem(n, item) {
   return lines.join("\n");
 }
 
-function renderMarkdown(args, page, params, data) {
+function renderMarkdown(args, page, params, data, source) {
+  const via = source === "api" ? "You.com Web Search API" : "You.com free tier";
   const web = data.results?.web ?? [];
   const news = data.results?.news ?? [];
   const seg = toSegment(args.query);
@@ -138,7 +137,7 @@ function renderMarkdown(args, page, params, data) {
   const out = [
     `# ${oneLine(args.query)}`,
     "",
-    `${web.length + news.length} results${page > 1 ? ` · page ${page}` : ""} · You.com free search${latency} · ${now} UTC`,
+    `${web.length + news.length} results${page > 1 ? ` · page ${page}` : ""} · ${via}${latency} · ${now} UTC`,
     "",
     `Source: ${self}`,
     "",
@@ -168,49 +167,21 @@ function renderMarkdown(args, page, params, data) {
     `New search: ${ORIGIN}/s/your+query.md`,
     `JSON: ${ORIGIN}/api/search?q=${seg} · MCP: ${ORIGIN}/search/mcp · Skill: ${ORIGIN}/skill.md`,
     "",
-    `Results from You.com's free search tier (no key). websearch.dev is run by a You.com employee: ${ORIGIN}/compare/#search-endpoint`,
+    `Results from You.com search. websearch.dev is run by a You.com employee: ${ORIGIN}/compare/#search-endpoint`,
     "",
   );
   return out.join("\n");
 }
 
-function errorMd(q, status, message) {
+function errorMd(q, status, message, retryUrl) {
   return [
     `# ${oneLine(q)}`,
     "",
     `Error ${status}: ${message}`,
     "",
-    ...(status === 429 ? ["The free search tier is shared by everyone using this site. Wait about 30 seconds and try again.", ""] : []),
+    ...(status === 429 ? ["Search is busy right now. Wait about 30 seconds, then retry.", ""] : []),
+    ...(retryUrl && status >= 429 ? [`Retry: ${retryUrl}`] : []),
     `New search: ${ORIGIN}/`,
     "",
   ].join("\n");
-}
-
-// ---------- html view (the markdown, verbatim, on a bare page) ----------
-
-const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const linkify = (s) => s.replace(/https?:\/\/[^\s<>()\]"']+[^\s<>()\]"'.,;:!?…]/g, (u) => `<a href="${u}">${u}</a>`);
-
-function htmlView(md, q, query = "") {
-  const raw = `/s/${toSegment(q)}.md${query}`;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>${esc(q)} — websearch.dev</title>
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="alternate" type="text/markdown" href="${esc(raw)}">
-<link rel="stylesheet" href="/style.css">
-</head>
-<body class="results">
-<form action="/search" method="get" class="prompt">
-  <a href="/" class="home">C:\\&gt;</a>
-  <input name="q" value="${esc(q)}" aria-label="Search the web" autocomplete="off" spellcheck="false">
-</form>
-<p class="raw"><a href="${esc(raw)}">${esc(raw)}</a></p>
-<pre>${linkify(esc(md))}</pre>
-</body>
-</html>`;
 }
